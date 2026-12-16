@@ -1,7 +1,7 @@
 id = "herdr-app-parity"
 name = "herdr-app-parity"
 version = "0.1.0"
-description = "herdr-app's ctrl-a menu actions for terminal herdr: split and close with even widths, even out panes, open in Cursor, switch theme."
+description = "herdr-app's ctrl-a menu actions for terminal herdr: split and close with even widths, even out panes, flip between side by side and stacked, open in Cursor, switch theme."
 min_herdr_version = "0.9.0"
 platforms = ["linux", "macos"]
 
@@ -27,7 +27,7 @@ command = ["python3", "-I", "parity.py", "theme", "rm-dev"]
 
 [[actions]]
 id = "split"
-title = "Split right and even out"
+title = "Split and even out"
 command = ["python3", "-I", "parity.py", "split"]
 
 [[actions]]
@@ -39,3 +39,8 @@ command = ["python3", "-I", "parity.py", "close"]
 id = "theme-clippd"
 title = "Theme: clippd"
 command = ["python3", "-I", "parity.py", "theme", "clippd"]
+
+[[actions]]
+id = "flip"
+title = "Flip panes between side by side and stacked"
+command = ["python3", "-I", "parity.py", "flip"]

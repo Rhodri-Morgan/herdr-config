@@ -23,7 +23,7 @@ herdr-app mods:
 | Plugin | What it does |
 | --- | --- |
 | `herdr-blocked` | Parks the focused pane in a `⛔ blocked` tab and tags it in the agents list. |
-| `herdr-app-parity` | herdr-app's menu actions herdr lacks: split and close (widths evened after), even out panes, open in Cursor, switch theme. |
+| `herdr-app-parity` | herdr-app's menu actions herdr lacks: split and close (widths evened after), even out panes, flip panes between side by side and stacked, open in Cursor, switch theme. |
 
 Keybindings and actions: [COMMANDS.md](COMMANDS.md).
 

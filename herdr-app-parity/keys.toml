@@ -32,10 +32,16 @@ description = "theme: clippd"
 key = "prefix+v"
 type = "plugin_action"
 command = "herdr-app-parity.split"
-description = "split right"
+description = "split"
 
 [[keys.command]]
 key = "prefix+x"
 type = "plugin_action"
 command = "herdr-app-parity.close"
 description = "close pane"
+
+[[keys.command]]
+key = "prefix+f"
+type = "plugin_action"
+command = "herdr-app-parity.flip"
+description = "flip side by side / stacked"
