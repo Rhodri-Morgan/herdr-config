@@ -1,4 +1,4 @@
-"""Actions that match herdr-app's ctrl-a menu: split and close with even widths, even out, open in Cursor, pick a theme."""
+"""Herdr actions that match herdr-app's ctrl-a menu. Flip is the one extra."""
 import glob
 import json
 import os
@@ -60,9 +60,34 @@ def even(tab=None):
 def split():
     pane = focused(snapshot())
     if pane:
+        root = rpc("layout.export", {"tab_id": pane["tab_id"]})["result"]["layout"]["root"]
+        direction = root.get("direction", "right")  # follow the tab, so a flipped tab keeps stacking
         cwd = ["--cwd", pane["cwd"]] if pane.get("cwd") else []
-        subprocess.run([HERDR, "pane", "split", pane["pane_id"], "--direction", "right", "--focus", *cwd], capture_output=True)
+        subprocess.run([HERDR, "pane", "split", pane["pane_id"], "--direction", direction, "--focus", *cwd], capture_output=True)
         even(pane["tab_id"])
+
+
+def leaves(node):
+    return [node["pane_id"]] if node["type"] == "pane" else leaves(node["first"]) + leaves(node["second"])
+
+
+def flip():
+    pane = focused(snapshot())
+    if not pane:
+        return
+    tab = pane["tab_id"]
+    root = rpc("layout.export", {"tab_id": tab})["result"]["layout"]["root"]
+    if root["type"] != "split":
+        return
+    direction = "down" if root["direction"] == "right" else "right"
+    prev, *rest = leaves(root)
+    # herdr ignores a move within the same tab, so each pane goes out to a scratch tab and back.
+    for pane_id in rest:
+        subprocess.run([HERDR, "pane", "move", pane_id, "--new-tab", "--no-focus"], capture_output=True)
+        subprocess.run([HERDR, "pane", "move", pane_id, "--tab", tab, "--split", direction, "--target-pane", prev,
+                        "--focus" if pane_id == pane["pane_id"] else "--no-focus"], capture_output=True)
+        prev = pane_id
+    even(tab)
 
 
 def close():
@@ -102,6 +127,8 @@ if __name__ == "__main__":
         even()
     elif cmd == "split":
         split()
+    elif cmd == "flip":
+        flip()
     elif cmd == "close":
         close()
     elif cmd == "cursor":

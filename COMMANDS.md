@@ -25,7 +25,8 @@ Prefix is `ctrl+a`, and the keys are the herdr-app menu above and nothing else: 
 | `r` | built-in `rename_pane` | Rename the focused pane; the name shows on its border and in the sidebar. |
 | `b` | `herdr-blocked.toggle` | Move the focused pane into its workspace's `⛔ blocked` tab, or back to its original tab. It stays in the agents list, tagged `⛔ blocked`. |
 | `c` | `herdr-app-parity.cursor` | Open the pane's folder in Cursor. |
-| `v` / `x` | `herdr-app-parity.split` / `close` | Split right / close pane, evening out widths after. |
+| `v` / `x` | `herdr-app-parity.split` / `close` | Split / close pane, evening out widths after. Splits go right, or down in a stacked tab. |
+| `f` | `herdr-app-parity.flip` | Flip the tab between side by side and stacked, for a portrait monitor. Nested splits flatten into one row or column. |
 | `z` | built-in `zoom` | Zoom. |
 | `=` | `herdr-app-parity.even` | Even out the panes in the tab. |
 | `s` / `R` | built-in | New workspace / rename workspace. |
