@@ -10,7 +10,7 @@ show_agent_labels_on_pane_borders = true
 type = "command"
 interval_seconds = 60
 command = '''
-f=$(df -g / | awk 'NR==2{print $4}')
+f=$(df -Pk / | awk 'NR==2{print int($4/1048576)}')
 if [ "$f" -lt 5 ]; then
   herdr notification show "Disk low" --body "${f} GB free" --sound request >/dev/null
   echo "⚠ ${f}G free"
