@@ -22,6 +22,7 @@ ROOTS = [os.path.expanduser(r) for r in ("~/Documents/REPOS", "~/Documents/RTM_R
 STATE = os.path.expanduser("~/.local/state/herdr/plugins/herdr-worktrees")
 PANES = os.path.join(STATE, "panes")
 PROJECT = "com.docker.compose.project"
+WORKTREE = "com.clippd.worktree"  # set by the Makefiles on image build; containers inherit it
 
 
 def run(*cmd):
@@ -112,36 +113,51 @@ def classify(used):
 
 
 def containers():
-    """(id, compose project, compose working dir) for every container started from a worktree."""
-    fmt = f'{{{{.ID}}}}\t{{{{.Label "{PROJECT}"}}}}\t{{{{.Label "{PROJECT}.working_dir"}}}}'
-    rows = [line.split("\t") for line in lines("docker", "ps", "-a", "--format", fmt)]
-    return [r for r in rows if len(r) == 3]
+    """(id, name, compose project, worktree folder) for every container. The last two are empty when unknown."""
+    labels = [f'{{{{.Label "{label}"}}}}' for label in (PROJECT, f"{PROJECT}.working_dir", WORKTREE)]
+    rows = [line.split("\t") for line in lines("docker", "ps", "-a", "--format", "\t".join(["{{.ID}}", "{{.Names}}", *labels]))]
+    return [(i, name, project, wd or wt) for i, name, project, wd, wt in rows]
 
 
-def stacks(path):
-    return {project for _, project, wd in containers() if inside(wd, path)}
+def images():
+    """(name:tag, worktree folder) for every image labelled with the worktree it was built in."""
+    ids = sorted(set(lines("docker", "image", "ls", "-q", "--filter", f"label={WORKTREE}")))
+    if not ids:
+        return []
+    fmt = f'{{{{range .RepoTags}}}}{{{{.}}}}\t{{{{index $.Config.Labels "{WORKTREE}"}}}}{{{{println}}}}{{{{end}}}}'
+    return [tuple(line.split("\t")) for line in lines("docker", "image", "inspect", "--format", fmt, *ids) if line]
+
+
+def owns(path, container):
+    """Unlabelled `docker run` containers are matched by name, which our Makefiles take from the folder."""
+    _, name, _, folder = container
+    return inside(folder, path) if folder else name.replace("_", "-") == os.path.basename(path).replace("_", "-")
 
 
 def orphans():
-    paths = {worktree_of(wd) for _, _, wd in containers()} - {None}
+    paths = {worktree_of(row[-1]) for row in containers() + images()} - {None}
     return sorted(p for p in paths if any(inside(p, r) for r in ROOTS) and not os.path.exists(p))
 
 
 def take_down(path):
-    """Remove the containers, networks and volumes of the stacks started from path."""
+    """Remove the containers started from path, their networks and volumes, and the images built there."""
     rows = containers()
-    ids = [i for i, _, wd in rows if inside(wd, path)]
-    if not ids:
-        return
-    run("docker", "rm", "-f", "-v", *ids)
-    for project in {p for _, p, wd in rows if inside(wd, path)} - {p for _, p, wd in rows if not inside(wd, path)}:
+    mine = [row for row in rows if owns(path, row)]
+    if mine:
+        run("docker", "rm", "-f", "-v", *(row[0] for row in mine))
+    for project in {row[2] for row in mine} - {row[2] for row in rows if row not in mine} - {""}:
         label = f"label={PROJECT}={project}"
         # A volume with an explicit name may be shared between worktrees, so take only the project-prefixed ones.
         volumes = [v for v in lines("docker", "volume", "ls", "-q", "--filter", label) if v.startswith(project + "_")]
-        for kind, names in (("volume", volumes),
-                            ("network", lines("docker", "network", "ls", "-q", "--filter", label))):
-            for name in names:
+        for kind, found in (("volume", volumes), ("network", lines("docker", "network", "ls", "-q", "--filter", label))):
+            for name in found:
                 run("docker", kind, "rm", name)
+    for _, name, project, _ in mine:
+        if not project:
+            run("docker", "volume", "rm", name)  # the Dagster repos name their volume after the container
+    for tag, folder in images():
+        if inside(folder, path):
+            run("docker", "image", "rm", tag)
 
 
 def remove(wt, force=False):
@@ -196,7 +212,7 @@ def sweep(dry_run):
     ready, kept = classify(in_use(panes))
     if dry_run:
         for title, paths in (("Would remove", [wt["path"] for wt in ready]),
-                             ("Would take down stacks of missing worktrees", orphans()),
+                             ("Would clean up Docker for missing worktrees", orphans()),
                              ("Keeping, merged but has uncommitted files", [wt["path"] for wt in kept])):
             print(f"{title} ({len(paths)}):", *paths, sep="\n  ")
         return
@@ -229,7 +245,7 @@ def discard():
     print(f"Discard {path}\n  branch  {wt['branch'] or 'detached'}")
     for pr in prs:
         print(f"  PR      #{pr['number']} {pr['state'].lower()}" + (" (stays open)" if pr["state"] == "OPEN" else ""))
-    print(f"  stacks  {', '.join(sorted(stacks(path))) or 'none'} (volumes are deleted too)")
+    print(f"  docker  {', '.join(row[1] for row in containers() if owns(path, row)) or 'no containers'} (volumes are deleted too)")
     others = [p["pane_id"] for p in parity.snapshot()["panes"] if p["pane_id"] != pane["pane_id"] and pane_worktree(p) == path]
     if others:
         print(f"  also open in {', '.join(others)}")

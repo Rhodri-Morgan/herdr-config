@@ -22,7 +22,7 @@ class Sweep(unittest.TestCase):
         self.prs = {}
         real_run = w.run
         for target, new in (("ROOTS", [root]), ("STATE", f"{root}/state"), ("PANES", f"{root}/state/panes"),
-                            ("containers", lambda: []), ("notify", mock.Mock()),
+                            ("containers", lambda: []), ("images", lambda: []), ("notify", mock.Mock()),
                             ("run", lambda *cmd: subprocess.CompletedProcess(cmd, 0, "", "") if cmd[0] == "docker" else real_run(*cmd)),
                             ("pull_requests", lambda wt: self.prs.get(wt["branch"], []))):
             patch = mock.patch.object(w, target, new)
@@ -78,17 +78,27 @@ class Sweep(unittest.TestCase):
 
 
 class Docker(unittest.TestCase):
-    def test_takes_down_only_the_worktrees_own_stack(self):
-        rows = [["1", "mine", "/r/.worktrees/a"], ["2", "other", "/r/.worktrees/ab"]]
+    def take_down(self, path, rows, images=()):
         calls = []
 
         def lines(*cmd):
             return ["mine_pgdata", "shared-cache"] if cmd[1] == "volume" else []
 
         with mock.patch.object(w, "containers", lambda: rows), mock.patch.object(w, "lines", lines), \
-                mock.patch.object(w, "run", lambda *cmd: calls.append(cmd)):
-            w.take_down("/r/.worktrees/a")
-        self.assertEqual(calls, [("docker", "rm", "-f", "-v", "1"), ("docker", "volume", "rm", "mine_pgdata")])
+                mock.patch.object(w, "images", lambda: images), mock.patch.object(w, "run", lambda *cmd: calls.append(cmd[1:])):
+            w.take_down(path)
+        return calls
+
+    def test_takes_down_only_the_worktrees_own_stack(self):
+        rows = [("1", "mine-db-1", "mine", "/r/.worktrees/a"), ("2", "other-db-1", "other", "/r/.worktrees/ab")]
+        images = [("local/x:a", "/r/.worktrees/a"), ("local/x:ab", "/r/.worktrees/ab")]
+        self.assertEqual(self.take_down("/r/.worktrees/a", rows, images),
+                         [("rm", "-f", "-v", "1"), ("volume", "rm", "mine_pgdata"), ("image", "rm", "local/x:a")])
+
+    def test_takes_down_plain_containers_by_label_or_name(self):
+        rows = [("1", "anything", "", "/r/.worktrees/my-tree"), ("2", "my_tree", "", ""), ("3", "my_tree_2", "", "")]
+        self.assertEqual(self.take_down("/r/.worktrees/my-tree", rows),
+                         [("rm", "-f", "-v", "1", "2"), ("volume", "rm", "anything"), ("volume", "rm", "my_tree")])
 
 
 if __name__ == "__main__":

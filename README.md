@@ -45,13 +45,15 @@ Plugins are linked, not copied, so edits here take effect on the next action run
 
 ## Worktree cleanup
 
-`herdr-worktrees` sweeps the `.worktrees/` of every repo under `~/Documents/REPOS`, `~/Documents/RTM_REPOS` and `~/REPOS` when a pane, tab or workspace closes. It removes a worktree, its branch and its compose stack, volumes included, only when all of these hold:
+`herdr-worktrees` sweeps the `.worktrees/` of every repo under `~/Documents/REPOS`, `~/Documents/RTM_REPOS` and `~/REPOS` when a pane, tab or workspace closes. It removes a worktree, its branch and its Docker containers, volumes and images, only when all of these hold:
 
 - its PR is merged, and the PR's last commit is the worktree's HEAD
 - it has no uncommitted files (gitignored files don't count, and are deleted with it)
 - no open pane last worked in it, and no process is running in it
 
-Merged worktrees with uncommitted files are kept and listed in a notification. The sweep also takes down stacks whose worktree is already gone, and prunes Docker build cache older than a week.
+Merged worktrees with uncommitted files are kept and listed in a notification. The sweep also cleans up Docker for worktrees that are already gone, and prunes Docker build cache older than a week.
+
+Containers are matched by compose folder, by the `com.clippd.worktree` image label, or by a name equal to the worktree folder's. Images are matched by the label only.
 
 Herdr can't see which worktree Claude moved into, so the `record-worktree.py` hook in [claude-code-config](https://github.com/Rhodri-Morgan/claude-code-config) records it per pane. Install that first: without it, open panes don't protect their worktree.
 
