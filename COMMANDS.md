@@ -26,6 +26,7 @@ Prefix is `ctrl+a`, and the keys are the herdr-app menu above and nothing else: 
 | `b` | `herdr-blocked.toggle` | Move the focused pane into its workspace's `⛔ blocked` tab, or back to its original tab. It stays in the agents list, tagged `⛔ blocked`. |
 | `c` | `herdr-app-parity.cursor` | Open the pane's folder in Cursor. |
 | `v` / `x` | `herdr-app-parity.split` / `close` | Split / close pane, evening out widths after. Splits go right, or down in a stacked tab. |
+| `X` | `herdr-worktrees.discard` | Delete the focused pane's worktree, branch and Docker stack, then close the pane. Lists what would be lost and asks first. |
 | `f` | `herdr-app-parity.flip` | Flip the tab between side by side and stacked, for a portrait monitor. Nested splits flatten into one row or column. |
 | `z` | built-in `zoom` | Zoom. |
 | `=` | `herdr-app-parity.even` | Even out the panes in the tab. |

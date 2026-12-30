@@ -43,6 +43,15 @@ config:
 uninstall:
 	@for p in $(PLUGINS); do herdr plugin unlink $$p >/dev/null 2>&1 && echo "unlinked $$p"; done
 
+.PHONY: test
+test:
+	@cd herdr-worktrees && python3 -m unittest test_worktrees
+
+# What the herdr-worktrees sweep would remove right now.
+.PHONY: sweep-dry-run
+sweep-dry-run:
+	@python3 -I herdr-worktrees/worktrees.py sweep --dry-run
+
 .PHONY: list
 list:
 	@herdr plugin list

@@ -1,0 +1,32 @@
+id = "herdr-worktrees"
+name = "herdr-worktrees"
+version = "0.1.0"
+description = "Remove finished git worktrees and their Docker stacks when a pane closes, and discard abandoned ones on demand."
+min_herdr_version = "0.9.0"
+platforms = ["linux", "macos"]
+
+# Closing a tab or workspace doesn't emit pane.closed for the panes inside it.
+[[events]]
+on = "pane.closed"
+command = ["python3", "-I", "worktrees.py", "sweep"]
+
+[[events]]
+on = "tab.closed"
+command = ["python3", "-I", "worktrees.py", "sweep"]
+
+[[events]]
+on = "workspace.closed"
+command = ["python3", "-I", "worktrees.py", "sweep"]
+
+[[actions]]
+id = "discard"
+title = "Discard worktree and close pane"
+command = ["python3", "-I", "worktrees.py", "open-discard"]
+
+[[panes]]
+id = "discard"
+title = "Discard worktree"
+placement = "popup"
+width = "70%"
+height = "60%"
+command = ["python3", "-I", "worktrees.py", "discard"]

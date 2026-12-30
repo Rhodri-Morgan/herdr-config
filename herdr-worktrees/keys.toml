@@ -1,0 +1,5 @@
+[[keys.command]]
+key = "prefix+shift+x"
+type = "plugin_action"
+command = "herdr-worktrees.discard"
+description = "discard worktree"
